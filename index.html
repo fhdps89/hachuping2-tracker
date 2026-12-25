@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>사랑의 하츄핑 2 (奇妙萌可之鲸鱼宝石传说) 기대지수 트래커</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif; }
+    .tab-active { border-bottom: 2px solid #ec4899; color: #be185d; font-weight: 700; }
+    .tab-inactive { color: #64748b; }
+    .tab-inactive:hover { color: #334155; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-pink-100 text-pink-700">
+            2027-01-01 중국 개봉
+          </span>
+          <span id="data-source-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
+            로컬 저장소 모드
+          </span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">
+          《사랑의 하츄핑 2》 중국 기대지수(想看) 트래커
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500">
+          奇妙萌可之鲸鱼宝石传说 · 마오얀(猫眼) &amp; 더우반(豆瓣) 매 시 정각 자동 모니터링
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="bg-pink-50 border border-pink-200 rounded-lg px-3 py-2 text-right">
+          <div class="text-[11px] font-medium text-pink-600">개봉일까지</div>
+          <div id="dday-counter" class="text-lg font-extrabold text-pink-700">D-7</div>
+        </div>
+        <button onclick="reloadExternalData()" class="px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg hover:bg-slate-50 text-slate-700">
+          새로고침
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-6 border-t border-slate-100">
+      <button id="tab-btn-dashboard" onclick="switchTab('dashboard')" class="py-3 text-sm tab-active">
+        대시보드 &amp; 추이
+      </button>
+      <button id="tab-btn-simulator" onclick="switchTab('simulator')" class="py-3 text-sm tab-inactive">
+        흥행 민감도 시뮬레이터
+      </button>
+      <button id="tab-btn-logs" onclick="switchTab('logs')" class="py-3 text-sm tab-inactive">
+        수집 로그 &amp; 백업
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">최신 마오얀 想看</div>
+          <div id="kpi-maoyan" class="text-2xl font-extrabold text-slate-900 mt-1">-</div>
+          <div id="kpi-maoyan-delta" class="text-xs mt-1 text-emerald-600 font-medium">-</div>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">최신 더우반 想看</div>
+          <div id="kpi-douban" class="text-2xl font-extrabold text-slate-900 mt-1">-</div>
+          <div id="kpi-douban-delta" class="text-xs mt-1 text-slate-500">-</div>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">일평균 증가 속도</div>
+          <div id="kpi-velocity" class="text-2xl font-extrabold text-pink-600 mt-1">-</div>
+          <div class="text-xs mt-1 text-slate-500">기준점 대비 환산</div>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">개봉일(1/1) 추산</div>
+          <div id="kpi-projected" class="text-2xl font-extrabold text-indigo-600 mt-1">-</div>
+          <div class="text-xs mt-1 text-slate-500">현 속도 유지 시</div>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm col-span-2 lg:col-span-1">
+          <div class="text-xs text-slate-500 font-medium">마지막 업데이트 (KST)</div>
+          <div id="kpi-updated" class="text-sm font-bold text-slate-800 mt-2">-</div>
+          <div id="kpi-count" class="text-xs mt-1 text-slate-500">누적 0건</div>
+        </div>
+      </div>
+
+      <!-- Chart & Quick Entry -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Chart -->
+        <div class="lg:col-span-2 bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">마오얀 기대지수(想看) 궤적 vs 목표선</h2>
+              <p class="text-xs text-slate-500">개봉일(2027-01-01) 목표 1만 · 3만 · 5만 페이스 비교</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <label class="inline-flex items-center gap-1 cursor-pointer">
+                <input type="checkbox" id="toggle-targets" checked onchange="renderChart()" class="rounded text-pink-600" />
+                <span>목표 궤적 표시</span>
+              </label>
+            </div>
+          </div>
+          <div class="relative h-80">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Quick Entry Form -->
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <h2 class="text-base font-bold text-slate-900 mb-1">빠른 지표 기록</h2>
+          <p class="text-xs text-slate-500 mb-4">수동 입력 시 브라우저에 즉시 저장됩니다.</p>
+          <form id="entry-form" onsubmit="handleAddEntry(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">수집 일시 (KST)</label>
+              <input type="datetime-local" id="input-timestamp" required
+                     class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">마오얀(猫眼) 想看 (명) *</label>
+              <input type="number" id="input-maoyan" required min="0" placeholder="예: 5500"
+                     class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">더우반(豆瓣) 想看 (명)</label>
+              <input type="number" id="input-douban" min="0" placeholder="미확인 시 비워두기"
+                     class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">사전예매 (만 위안)</label>
+                <input type="number" step="0.1" id="input-presale" min="0" placeholder="선택"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">박스오피스 (만 위안)</label>
+                <input type="number" step="0.1" id="input-boxoffice" min="0" placeholder="선택"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">비고 / 메모</label>
+              <input type="text" id="input-note" placeholder="예: 예고편 공개, 로드쇼 시작 등"
+                     class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500" />
+            </div>
+            <button type="submit"
+                    class="w-full py-2.5 bg-pink-600 hover:bg-pink-700 text-white text-sm font-bold rounded-lg transition">
+              기록 추가
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SIMULATOR ==================== -->
+    <section id="tab-simulator" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm space-y-5">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">흥행 변수 설정</h2>
+            <p class="text-xs text-slate-500">마오얀 想看 대비 최종 관객 전환 배수로 박스오피스를 추정합니다.</p>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span>개봉일 마오얀 想看</span>
+              <span id="sim-val-want" class="text-pink-600">30,000명</span>
+            </div>
+            <input type="range" id="sim-want" min="5000" max="200000" step="1000" value="30000" oninput="updateSimulator()" class="w-full accent-pink-600" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span>최종 관객 전환 배수 (보수 2.5x ~ 강세 6.0x)</span>
+              <span id="sim-val-mult" class="text-pink-600">4.0x</span>
+            </div>
+            <input type="range" id="sim-mult" min="1.5" max="8.0" step="0.1" value="4.0" oninput="updateSimulator()" class="w-full accent-pink-600" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span>평균 티켓 단가 (CNY)</span>
+              <span id="sim-val-price" class="text-pink-600">38위안</span>
+            </div>
+            <input type="range" id="sim-price" min="28" max="50" step="1" value="38" oninput="updateSimulator()" class="w-full accent-pink-600" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span>적용 환율 (KRW / CNY)</span>
+              <span id="sim-val-fx" class="text-pink-600">195원</span>
+            </div>
+            <input type="range" id="sim-fx" min="175" max="220" step="1" value="195" oninput="updateSimulator()" class="w-full accent-pink-600" />
+          </div>
+        </div>
+
+        <div class="lg:col-span-2 bg-white rounded-xl p-5 border border-slate-200 shadow-sm space-y-5">
+          <h2 class="text-base font-bold text-slate-900">시뮬레이션 결과 (전작 1,000만 위안 기준 대비)</h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+              <div class="text-xs text-slate-500">추정 총 관객 수</div>
+              <div id="sim-res-audience" class="text-2xl font-extrabold text-slate-900 mt-1">-</div>
+            </div>
+            <div class="bg-pink-50 rounded-xl p-4 border border-pink-200">
+              <div class="text-xs text-pink-700 font-medium">추정 중국 박스오피스</div>
+              <div id="sim-res-cny" class="text-2xl font-extrabold text-pink-700 mt-1">-</div>
+              <div id="sim-res-krw" class="text-xs text-pink-600 mt-1">-</div>
+            </div>
+            <div class="bg-indigo-50 rounded-xl p-4 border border-indigo-200">
+              <div class="text-xs text-indigo-700 font-medium">전작(1,000만 위안) 대비</div>
+              <div id="sim-res-ratio" class="text-2xl font-extrabold text-indigo-700 mt-1">-</div>
+              <div class="text-xs text-indigo-600 mt-1">배수 기준</div>
+            </div>
+          </div>
+
+          <!-- Scenario Matrix -->
+          <div>
+            <h3 class="text-sm font-bold text-slate-800 mb-2">시나리오별 민감도 매트릭스 (단위: 만 위안)</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                    <th class="py-2 px-3">개봉일 想看 \ 전환 배수</th>
+                    <th class="py-2 px-3 text-right">보수 (2.5x)</th>
+                    <th class="py-2 px-3 text-right">기준 (4.0x)</th>
+                    <th class="py-2 px-3 text-right">강세 (6.0x)</th>
+                  </tr>
+                </thead>
+                <tbody id="sim-matrix-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: LOGS & EXPORT ==================== -->
+    <section id="tab-logs" class="hidden space-y-4">
+      <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">전체 수집 로그</h2>
+            <p class="text-xs text-slate-500">매 시 정각 자동 수집된 최신 데이터가 HTML 내부에 자동 내장되며, 같은 폴더의 <code class="bg-slate-100 px-1 rounded">./data.json</code>도 함께 지원합니다.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportCSV()" class="px-3 py-1.5 text-xs font-semibold bg-slate-800 text-white rounded-lg hover:bg-slate-900">CSV 내보내기</button>
+            <button onclick="exportJSON()" class="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50">JSON 내보내기</button>
+            <label class="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 cursor-pointer">
+              JSON 불러오기
+              <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+            </label>
+            <button onclick="resetToDefault()" class="px-3 py-1.5 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700 rounded-lg hover:bg-rose-100">초기화</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <th class="py-2.5 px-3">수집 일시 (KST)</th>
+                <th class="py-2.5 px-3 text-right">마오얀 想看</th>
+                <th class="py-2.5 px-3 text-right">직전 대비</th>
+                <th class="py-2.5 px-3 text-right">더우반 想看</th>
+                <th class="py-2.5 px-3 text-right">사전예매(만)</th>
+                <th class="py-2.5 px-3 text-right">박스오피스(만)</th>
+                <th class="py-2.5 px-3">비고</th>
+                <th class="py-2.5 px-3 text-center">삭제</th>
+              </tr>
+            </thead>
+            <tbody id="logs-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * =========================================================================
+     * [자동화 연동 안내]
+     * 매 시 정각 자동 수집 스크립트(fetch_and_build.py)가 이 HTML 내부의
+     * EMBEDDED_LOGS를 최신 데이터로 갱신하며, 같은 디렉토리의 ./data.json도
+     * 존재할 경우 우선 읽어와 수동 기록과 병합합니다.
+     * =========================================================================
+     */
+
+    const MANUAL_STORAGE_KEY = "hachuping2_tracker_manual_v2";
+    const RELEASE_DATE = new Date("2027-01-01T00:00:00+09:00");
+    const EXTERNAL_JSON_URL = "./data.json";
+
+    // __AUTO_DATA_START__
+    const EMBEDDED_UPDATED_AT = "2026-12-25T22:15:35+09:00";
+    const EMBEDDED_LOGS = [
+      {
+        "timestamp": "2026-12-25T15:47:41+09:00",
+        "maoyan_want": 5020,
+        "douban_want": 31,
+        "presale_wan": null,
+        "boxoffice_wan": null,
+        "note": "실시간 공식 API 최초 집계 (마오얀 1694770 · 더우반 38454421)"
+      },
+      {
+        "timestamp": "2026-12-25T16:00:14+09:00",
+        "maoyan_want": 5053,
+        "douban_want": 31,
+        "presale_wan": null,
+        "boxoffice_wan": null,
+        "note": "매 시 정각 자동 수집"
+      },
+      {
+        "timestamp": "2026-12-25T17:00:14+09:00",
+        "maoyan_want": 5223,
+        "douban_want": 31,
+        "presale_wan": null,
+        "boxoffice_wan": null,
+        "note": "매 시 정각 자동 수집"
+      },
+      {
+        "timestamp": "2026-12-25T18:00:14+09:00",
+        "maoyan_want": 5407,
+        "douban_want": 32,
+        "presale_wan": null,
+        "boxoffice_wan": null,
+        "note": "매 시 정각 자동 수집"
+      },
+      {
+        "timestamp": "2026-12-25T19:00:21+09:00",
+        "maoyan_want": 5550,
+        "douban_want": 32,
+        "presale_wan": null,
+        "boxoffice_wan": null,
+        "note": "매 시 정각 자동 수집"
+      },
+      {
+        "timestamp": "2026-12-25T20:00:15+09:00",
+        "maoyan_want": 5733,
+        "douban_want": 32,
+        "presale_wan": null,
+        "boxoffice_wan": null,
+        "note": "매 시 정각 자동 수집"
+      },
+      {
+        "timestamp": "2026-12-25T21:00:14+09:00",
+        "maoyan_want": 5899,
+        "douban_want": 32,
+        "presale_wan": null,
+        "boxoffice_wan": null,
+        "note": "매 시 정각 자동 수집"
+      },
+      {
+        "timestamp": "2026-12-25T22:15:35+09:00",
+        "maoyan_want": 6081,
+        "douban_want": 32,
+        "presale_wan": null,
+        "boxoffice_wan": null,
+        "note": "매 시 정각 자동 수집"
+      }
+    ];
+    // __AUTO_DATA_END__
+
+    let logs = [];
+    let trendChartInstance = null;
+
+    function formatNumber(n) {
+      if (n === null || n === undefined || isNaN(n)) return "-";
+      return Number(n).toLocaleString("ko-KR");
+    }
+
+    function formatKST(isoStr) {
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return isoStr;
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mi = String(d.getMinutes()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd} ${hh}:${mi}`;
+    }
+
+    function sortLogs(arr) {
+      return arr.slice().sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+    }
+
+    function loadManualLogs() {
+      try {
+        const raw = localStorage.getItem(MANUAL_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return sortLogs(parsed);
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function saveManualLogs(arr) {
+      localStorage.setItem(MANUAL_STORAGE_KEY, JSON.stringify(sortLogs(arr)));
+    }
+
+    function mergeLogs(baseLogs, manualLogs) {
+      const byTs = new Map();
+      (Array.isArray(manualLogs) ? manualLogs : []).forEach(item => {
+        if (item && item.timestamp) {
+          byTs.set(item.timestamp, { ...item, source: item.source || "manual" });
+        }
+      });
+      (Array.isArray(baseLogs) ? baseLogs : []).forEach(item => {
+        if (item && item.timestamp) {
+          byTs.set(item.timestamp, { ...item });
+        }
+      });
+      return sortLogs(Array.from(byTs.values()));
+    }
+
+    async function reloadExternalData() {
+      const badge = document.getElementById("data-source-badge");
+      const manualLogs = loadManualLogs();
+      try {
+        const res = await fetch(`${EXTERNAL_JSON_URL}?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("No external data.json");
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          logs = mergeLogs(data, manualLogs);
+          badge.textContent = "자동화 data.json 연동됨";
+          badge.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700";
+          renderAll();
+          return;
+        }
+      } catch (err) {
+        // Fallback to embedded data or manual localStorage
+      }
+
+      if (Array.isArray(EMBEDDED_LOGS) && EMBEDDED_LOGS.length > 0) {
+        logs = mergeLogs(EMBEDDED_LOGS, manualLogs);
+        const latestTs = EMBEDDED_UPDATED_AT || EMBEDDED_LOGS[EMBEDDED_LOGS.length - 1].timestamp;
+        badge.textContent = `자동 업데이트 내장 데이터 (${formatKST(latestTs).slice(5)} KST)`;
+        badge.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700";
+        renderAll();
+        return;
+      }
+
+      logs = sortLogs(manualLogs);
+      badge.textContent = "로컬 저장소 모드";
+      badge.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600";
+      renderAll();
+    }
+
+    function updateDDay() {
+      const now = new Date();
+      const diffMs = RELEASE_DATE - now;
+      const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+      const el = document.getElementById("dday-counter");
+      if (diffDays > 0) el.textContent = `D-${diffDays}`;
+      else if (diffDays === 0) el.textContent = "D-DAY";
+      else el.textContent = `D+${Math.abs(diffDays)}`;
+    }
+
+    function renderKPIs() {
+      if (!logs.length) {
+        document.getElementById("kpi-maoyan").textContent = "-";
+        document.getElementById("kpi-maoyan-delta").textContent = "데이터 없음";
+        document.getElementById("kpi-douban").textContent = "-";
+        document.getElementById("kpi-douban-delta").textContent = "더우반 추이";
+        document.getElementById("kpi-velocity").textContent = "-";
+        document.getElementById("kpi-projected").textContent = "-";
+        document.getElementById("kpi-updated").textContent = "-";
+        document.getElementById("kpi-count").textContent = "누적 0건";
+        return;
+      }
+      const first = logs[0];
+      const latest = logs[logs.length - 1];
+      const prev = logs.length > 1 ? logs[logs.length - 2] : null;
+
+      document.getElementById("kpi-maoyan").textContent = `${formatNumber(latest.maoyan_want)}명`;
+      if (prev && prev.maoyan_want != null) {
+        const diff = latest.maoyan_want - prev.maoyan_want;
+        const sign = diff >= 0 ? "+" : "";
+        document.getElementById("kpi-maoyan-delta").textContent = `직전 대비 ${sign}${formatNumber(diff)}명`;
+      } else {
+        document.getElementById("kpi-maoyan-delta").textContent = "기준점 집계";
+      }
+
+      document.getElementById("kpi-douban").textContent = latest.douban_want != null ? `${formatNumber(latest.douban_want)}명` : "확인 중";
+      if (prev && prev.douban_want != null && latest.douban_want != null) {
+        const dDiff = latest.douban_want - prev.douban_want;
+        document.getElementById("kpi-douban-delta").textContent = `직전 대비 ${dDiff >= 0 ? "+" : ""}${formatNumber(dDiff)}명`;
+      } else {
+        document.getElementById("kpi-douban-delta").textContent = "더우반 추이";
+      }
+
+      // Daily velocity & projection
+      const elapsedDays = (new Date(latest.timestamp) - new Date(first.timestamp)) / (1000 * 60 * 60 * 24);
+      const remainingDays = Math.max(0, (RELEASE_DATE - new Date(latest.timestamp)) / (1000 * 60 * 60 * 24));
+
+      if (elapsedDays >= 0.035) {
+        const velocity = (latest.maoyan_want - first.maoyan_want) / elapsedDays;
+        const projected = Math.round(latest.maoyan_want + velocity * remainingDays);
+        document.getElementById("kpi-velocity").textContent = `${velocity >= 0 ? "+" : ""}${formatNumber(Math.round(velocity))}/일`;
+        document.getElementById("kpi-projected").textContent = `${formatNumber(projected)}명`;
+      } else {
+        document.getElementById("kpi-velocity").textContent = "데이터 누적 중";
+        document.getElementById("kpi-projected").textContent = "-";
+      }
+
+      document.getElementById("kpi-updated").textContent = formatKST(latest.timestamp);
+      document.getElementById("kpi-count").textContent = `누적 ${logs.length}건 기록`;
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById("trendChart").getContext("2d");
+      if (trendChartInstance) trendChartInstance.destroy();
+      if (!logs.length) {
+        trendChartInstance = null;
+        return;
+      }
+
+      const showTargets = document.getElementById("toggle-targets").checked;
+      const startTime = new Date(logs[0].timestamp).getTime();
+      const endTime = RELEASE_DATE.getTime();
+      const baseVal = logs[0].maoyan_want;
+
+      const labels = logs.map(l => formatKST(l.timestamp).slice(5));
+      const actualData = logs.map(l => l.maoyan_want);
+
+      // Append release date point for target lines
+      const allLabels = [...labels, "01-01 00:00 (개봉)"];
+      const actualSeries = [...actualData, null];
+
+      const makeTargetSeries = (targetVal) => {
+        const span = endTime - startTime;
+        const pts = logs.map(l => {
+          if (span <= 0) return targetVal;
+          const t = new Date(l.timestamp).getTime();
+          const ratio = Math.min(1, Math.max(0, (t - startTime) / span));
+          return Math.round(baseVal + (targetVal - baseVal) * ratio);
+        });
+        pts.push(targetVal);
+        return pts;
+      };
+
+      const datasets = [
+        {
+          label: "실제 마오얀 想看",
+          data: actualSeries,
+          borderColor: "#ec4899",
+          backgroundColor: "rgba(236, 72, 153, 0.12)",
+          borderWidth: 3,
+          pointRadius: 4,
+          pointBackgroundColor: "#ec4899",
+          fill: true,
+          tension: 0.25
+        }
+      ];
+
+      if (showTargets) {
+        datasets.push(
+          {
+            label: "목표 1만 궤적",
+            data: makeTargetSeries(10000),
+            borderColor: "#94a3b8",
+            borderDash: [5, 5],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            fill: false
+          },
+          {
+            label: "목표 3만 궤적",
+            data: makeTargetSeries(30000),
+            borderColor: "#6366f1",
+            borderDash: [5, 5],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            fill: false
+          },
+          {
+            label: "목표 5만 궤적",
+            data: makeTargetSeries(50000),
+            borderColor: "#10b981",
+            borderDash: [5, 5],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            fill: false
+          }
+        );
+      }
+
+      trendChartInstance = new Chart(ctx, {
+        type: "line",
+        data: { labels: allLabels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } }
+          },
+          scales: {
+            y: {
+              beginAtZero: false,
+              ticks: { callback: v => v >= 10000 ? (v / 10000).toFixed(1) + "만" : formatNumber(v) }
+            },
+            x: {
+              ticks: { maxRotation: 45, minRotation: 0, font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderLogsTable() {
+      const tbody = document.getElementById("logs-table-body");
+      tbody.innerHTML = "";
+      if (!logs.length) return;
+      const reversed = logs.slice().reverse();
+
+      reversed.forEach((item, idx) => {
+        const origIdx = logs.length - 1 - idx;
+        const prev = origIdx > 0 ? logs[origIdx - 1] : null;
+        let deltaStr = "-";
+        let deltaClass = "text-slate-400";
+        if (prev && prev.maoyan_want != null) {
+          const diff = item.maoyan_want - prev.maoyan_want;
+          deltaStr = `${diff >= 0 ? "+" : ""}${formatNumber(diff)}`;
+          deltaClass = diff >= 0 ? "text-emerald-600 font-semibold" : "text-rose-600 font-semibold";
+        }
+
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-50";
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 font-mono text-xs text-slate-700">${formatKST(item.timestamp)}</td>
+          <td class="py-2.5 px-3 text-right font-bold text-slate-900">${formatNumber(item.maoyan_want)}</td>
+          <td class="py-2.5 px-3 text-right ${deltaClass}">${deltaStr}</td>
+          <td class="py-2.5 px-3 text-right text-slate-700">${item.douban_want != null ? formatNumber(item.douban_want) : "-"}</td>
+          <td class="py-2.5 px-3 text-right text-slate-700">${item.presale_wan != null ? item.presale_wan : "-"}</td>
+          <td class="py-2.5 px-3 text-right text-slate-700">${item.boxoffice_wan != null ? item.boxoffice_wan : "-"}</td>
+          <td class="py-2.5 px-3 text-slate-600 text-xs">${item.note || ""}</td>
+          <td class="py-2.5 px-3 text-center">
+            <button onclick="deleteEntry(${origIdx})" class="text-rose-500 hover:text-rose-700 text-xs font-semibold">삭제</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function handleAddEntry(e) {
+      e.preventDefault();
+      const tsInput = document.getElementById("input-timestamp").value;
+      const maoyan = Number(document.getElementById("input-maoyan").value);
+      const doubanRaw = document.getElementById("input-douban").value;
+      const presaleRaw = document.getElementById("input-presale").value;
+      const boxRaw = document.getElementById("input-boxoffice").value;
+      const note = document.getElementById("input-note").value.trim();
+
+      const newEntry = {
+        timestamp: tsInput + ":00+09:00",
+        maoyan_want: maoyan,
+        douban_want: doubanRaw !== "" ? Number(doubanRaw) : null,
+        presale_wan: presaleRaw !== "" ? Number(presaleRaw) : null,
+        boxoffice_wan: boxRaw !== "" ? Number(boxRaw) : null,
+        note,
+        source: "manual"
+      };
+
+      const manualLogs = loadManualLogs().filter(item => item.timestamp !== newEntry.timestamp);
+      manualLogs.push(newEntry);
+      saveManualLogs(manualLogs);
+
+      logs = mergeLogs(logs, manualLogs);
+      renderAll();
+      e.target.reset();
+      setDefaultTimestampInput();
+    }
+
+    function deleteEntry(index) {
+      if (logs.length <= 1) {
+        alert("최소 1개의 기준 로그는 남겨두어야 합니다.");
+        return;
+      }
+      if (!confirm("이 기록을 삭제하시겠습니까?")) return;
+      const target = logs[index];
+      if (target && target.source === "manual") {
+        const updatedManual = loadManualLogs().filter(item => item.timestamp !== target.timestamp);
+        saveManualLogs(updatedManual);
+      }
+      logs.splice(index, 1);
+      renderAll();
+    }
+
+    function resetToDefault() {
+      if (!confirm("모든 수동 기록을 초기화하고 기본 자동 수집 데이터로 되돌리시겠습니까?")) return;
+      localStorage.removeItem(MANUAL_STORAGE_KEY);
+      reloadExternalData();
+    }
+
+    function exportCSV() {
+      const headers = ["timestamp_kst", "maoyan_want", "douban_want", "presale_wan", "boxoffice_wan", "note"];
+      const rows = logs.map(l => [
+        formatKST(l.timestamp),
+        l.maoyan_want ?? "",
+        l.douban_want ?? "",
+        l.presale_wan ?? "",
+        l.boxoffice_wan ?? "",
+        `"${(l.note || "").replace(/"/g, '""')}"`
+      ].join(","));
+      const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+      downloadBlob(csv, "hachuping2_maoyan_logs.csv", "text/csv;charset=utf-8;");
+    }
+
+    function exportJSON() {
+      downloadBlob(JSON.stringify(logs, null, 2), "data.json", "application/json;charset=utf-8;");
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed)) throw new Error("배열 형식이 아닙니다.");
+          const normalized = sortLogs(parsed.map(item => ({ ...item, source: item.source || "manual" })));
+          saveManualLogs(normalized);
+          logs = normalized;
+          renderAll();
+          alert(`총 ${logs.length}건의 로그를 불러왔습니다.`);
+        } catch (err) {
+          alert("JSON 파일 형식이 올바르지 않습니다: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function downloadBlob(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function updateSimulator() {
+      const want = Number(document.getElementById("sim-want").value);
+      const mult = Number(document.getElementById("sim-mult").value);
+      const price = Number(document.getElementById("sim-price").value);
+      const fx = Number(document.getElementById("sim-fx").value);
+
+      document.getElementById("sim-val-want").textContent = `${formatNumber(want)}명`;
+      document.getElementById("sim-val-mult").textContent = `${mult.toFixed(1)}x`;
+      document.getElementById("sim-val-price").textContent = `${price}위안`;
+      document.getElementById("sim-val-fx").textContent = `${fx}원`;
+
+      const audience = Math.round(want * mult);
+      const boxCnyWan = (audience * price) / 10000;
+      const boxKrwEok = (audience * price * fx) / 100000000;
+      const ratioPrev = boxCnyWan / 1000;
+
+      document.getElementById("sim-res-audience").textContent = `${formatNumber(audience)}명`;
+      document.getElementById("sim-res-cny").textContent = `${formatNumber(Math.round(boxCnyWan))}만 위안`;
+      document.getElementById("sim-res-krw").textContent = `약 ${boxKrwEok.toFixed(1)}억 원`;
+      document.getElementById("sim-res-ratio").textContent = `${ratioPrev.toFixed(2)}배`;
+
+      // Render matrix
+      const wantLevels = [10000, 20000, 30000, 50000, 100000];
+      const mults = [2.5, 4.0, 6.0];
+      const tbody = document.getElementById("sim-matrix-body");
+      tbody.innerHTML = wantLevels.map(w => {
+        const cols = mults.map(m => {
+          const val = Math.round((w * m * price) / 10000);
+          return `<td class="py-2 px-3 text-right font-mono">${formatNumber(val)}만</td>`;
+        }).join("");
+        return `<tr><td class="py-2 px-3 font-semibold text-slate-700">${formatNumber(w)}명</td>${cols}</tr>`;
+      }).join("");
+    }
+
+    function switchTab(tabName) {
+      ["dashboard", "simulator", "logs"].forEach(name => {
+        document.getElementById(`tab-${name}`).classList.toggle("hidden", name !== tabName);
+        const btn = document.getElementById(`tab-btn-${name}`);
+        btn.className = `py-3 text-sm ${name === tabName ? "tab-active" : "tab-inactive"}`;
+      });
+      if (tabName === "dashboard") renderChart();
+      if (tabName === "simulator") updateSimulator();
+    }
+
+    function setDefaultTimestampInput() {
+      const now = new Date();
+      const offsetMs = 9 * 60 * 60 * 1000;
+      const kst = new Date(now.getTime() + offsetMs);
+      document.getElementById("input-timestamp").value = kst.toISOString().slice(0, 16);
+    }
+
+    function renderAll() {
+      updateDDay();
+      renderKPIs();
+      renderChart();
+      renderLogsTable();
+      updateSimulator();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      setDefaultTimestampInput();
+      reloadExternalData();
+    });
+  </script>
+</body>
+</html>

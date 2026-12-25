@@ -1,0 +1,78 @@
+name: Hourly Hachuping 2 Tracker Update
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "hachuping2-tracker"
+  cancel-in-progress: false
+
+jobs:
+  update-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch live Maoyan & Douban data and build HTML
+        run: python fetch_and_build.py
+
+      - name: Commit updated data and HTML
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json index.html hachuping2_maoyan_tracker.html
+          if ! git diff --cached --quiet; then
+            TS=$(TZ=Asia/Seoul date "+%Y-%m-%d %H:%M KST")
+            git commit -m "chore: update tracker data ($TS)"
+            git pull --rebase
+            git push
+          else
+            echo "No changes to commit."
+          fi
+
+      - name: Update Google Drive HTML in-place (when credentials configured)
+        env:
+          GDRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GDRIVE_SERVICE_ACCOUNT_JSON }}
+          GDRIVE_OAUTH_JSON: ${{ secrets.GDRIVE_OAUTH_JSON }}
+          GDRIVE_FILE_ID: "1VUljpNdcNxExJYc51Dw_6etVj4ZSxaJQ"
+        run: |
+          if [ -n "$GDRIVE_SERVICE_ACCOUNT_JSON" ] || [ -n "$GDRIVE_OAUTH_JSON" ]; then
+            python -m pip install --quiet google-auth requests && python upload_gdrive.py
+          else
+            echo "[skip] Drive secret not set"
+          fi
+
+      - name: Prepare GitHub Pages bundle
+        run: |
+          mkdir -p _site
+          cp index.html hachuping2_maoyan_tracker.html data.json _site/
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

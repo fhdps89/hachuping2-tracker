@@ -1,0 +1,66 @@
+[
+  {
+    "timestamp": "2026-12-25T15:47:41+09:00",
+    "maoyan_want": 5020,
+    "douban_want": 31,
+    "presale_wan": null,
+    "boxoffice_wan": null,
+    "note": "실시간 공식 API 최초 집계 (마오얀 1694770 · 더우반 38454421)"
+  },
+  {
+    "timestamp": "2026-12-25T16:00:14+09:00",
+    "maoyan_want": 5053,
+    "douban_want": 31,
+    "presale_wan": null,
+    "boxoffice_wan": null,
+    "note": "매 시 정각 자동 수집"
+  },
+  {
+    "timestamp": "2026-12-25T17:00:14+09:00",
+    "maoyan_want": 5223,
+    "douban_want": 31,
+    "presale_wan": null,
+    "boxoffice_wan": null,
+    "note": "매 시 정각 자동 수집"
+  },
+  {
+    "timestamp": "2026-12-25T18:00:14+09:00",
+    "maoyan_want": 5407,
+    "douban_want": 32,
+    "presale_wan": null,
+    "boxoffice_wan": null,
+    "note": "매 시 정각 자동 수집"
+  },
+  {
+    "timestamp": "2026-12-25T19:00:21+09:00",
+    "maoyan_want": 5550,
+    "douban_want": 32,
+    "presale_wan": null,
+    "boxoffice_wan": null,
+    "note": "매 시 정각 자동 수집"
+  },
+  {
+    "timestamp": "2026-12-25T20:00:15+09:00",
+    "maoyan_want": 5733,
+    "douban_want": 32,
+    "presale_wan": null,
+    "boxoffice_wan": null,
+    "note": "매 시 정각 자동 수집"
+  },
+  {
+    "timestamp": "2026-12-25T21:00:14+09:00",
+    "maoyan_want": 5899,
+    "douban_want": 32,
+    "presale_wan": null,
+    "boxoffice_wan": null,
+    "note": "매 시 정각 자동 수집"
+  },
+  {
+    "timestamp": "2026-12-25T22:15:35+09:00",
+    "maoyan_want": 6081,
+    "douban_want": 32,
+    "presale_wan": null,
+    "boxoffice_wan": null,
+    "note": "매 시 정각 자동 수집"
+  }
+]
