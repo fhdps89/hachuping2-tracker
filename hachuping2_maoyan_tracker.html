@@ -78,12 +78,12 @@
         <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
           <div class="text-xs text-slate-500 font-medium">일평균 증가 속도</div>
           <div id="kpi-velocity" class="text-2xl font-extrabold text-pink-600 mt-1">-</div>
-          <div class="text-xs mt-1 text-slate-500">기준점 대비 환산</div>
+          <div id="kpi-velocity-sub" class="text-xs mt-1 text-slate-500">기준점 대비 환산</div>
         </div>
         <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
           <div class="text-xs text-slate-500 font-medium">개봉일(1/1) 추산</div>
           <div id="kpi-projected" class="text-2xl font-extrabold text-indigo-600 mt-1">-</div>
-          <div class="text-xs mt-1 text-slate-500">현 속도 유지 시</div>
+          <div id="kpi-projected-sub" class="text-xs mt-1 text-slate-500">현 속도 유지 시</div>
         </div>
         <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm col-span-2 lg:col-span-1">
           <div class="text-xs text-slate-500 font-medium">마지막 업데이트 (KST)</div>
@@ -99,7 +99,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
             <div>
               <h2 class="text-base font-bold text-slate-900">마오얀 기대지수(想看) 궤적 vs 목표선</h2>
-              <p class="text-xs text-slate-500">개봉일(2027-01-01) 목표 1만 · 3만 · 5만 페이스 비교</p>
+              <p class="text-xs text-slate-500">개봉일(2027-01-01) 기준 3만(90만명) · 5만(300만 하한) · 10만(300만 안정) 페이스 비교</p>
             </div>
             <div class="flex items-center gap-3 text-xs">
               <label class="inline-flex items-center gap-1 cursor-pointer">
@@ -111,6 +111,7 @@
           <div class="relative h-80">
             <canvas id="trendChart"></canvas>
           </div>
+          <div id="pace-3m-banner" class="mt-4 pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs"></div>
         </div>
 
         <!-- Quick Entry Form -->
@@ -387,10 +388,12 @@
 
     const MANUAL_STORAGE_KEY = "hachuping2_tracker_manual_v2";
     const RELEASE_DATE = new Date("2027-01-01T00:00:00+09:00");
+    const SPRINT_START_DATE = new Date("2026-12-28T00:00:00+09:00");
+    const DAY_MS = 1000 * 60 * 60 * 24;
     const EXTERNAL_JSON_URL = "./data.json";
 
     // __AUTO_DATA_START__
-    const EMBEDDED_UPDATED_AT = "2026-12-25T23:42:41+09:00";
+    const EMBEDDED_UPDATED_AT = "2026-12-25T23:52:32+09:00";
     const EMBEDDED_LOGS = [
       {
         "timestamp": "2026-12-25T15:47:41+09:00",
@@ -457,8 +460,8 @@
         "note": "매 시 정각 자동 수집"
       },
       {
-        "timestamp": "2026-12-25T23:42:41+09:00",
-        "maoyan_want": 6293,
+        "timestamp": "2026-12-25T23:52:32+09:00",
+        "maoyan_want": 6309,
         "douban_want": 32,
         "presale_wan": null,
         "boxoffice_wan": null,
@@ -564,19 +567,139 @@
       else el.textContent = `D+${Math.abs(diffDays)}`;
     }
 
+    function computeVelocityStats() {
+      if (logs.length < 2) return null;
+      const first = logs[0];
+      const latest = logs[logs.length - 1];
+      const firstMs = new Date(first.timestamp).getTime();
+      const latestMs = new Date(latest.timestamp).getTime();
+      const elapsedDays = (latestMs - firstMs) / DAY_MS;
+      if (elapsedDays < 0.035) return null;
+
+      const remainingDays = Math.max(0, (RELEASE_DATE.getTime() - latestMs) / DAY_MS);
+      const overallVelocity = (latest.maoyan_want - first.maoyan_want) / elapsedDays;
+
+      let activeVelocity = overallVelocity;
+      let usedRecent24h = false;
+
+      if (elapsedDays >= 1.0) {
+        const candidates = logs.slice(0, -1).filter(entry => {
+          const t = new Date(entry.timestamp).getTime();
+          return (latestMs - t) >= 12 * 60 * 60 * 1000;
+        });
+        if (candidates.length > 0) {
+          let best = candidates[0];
+          let bestDiff = Math.abs((latestMs - new Date(best.timestamp).getTime()) - DAY_MS);
+          for (let i = 1; i < candidates.length; i++) {
+            const diff = Math.abs((latestMs - new Date(candidates[i].timestamp).getTime()) - DAY_MS);
+            if (diff < bestDiff) {
+              best = candidates[i];
+              bestDiff = diff;
+            }
+          }
+          const recentDays = (latestMs - new Date(best.timestamp).getTime()) / DAY_MS;
+          if (recentDays > 0) {
+            activeVelocity = (latest.maoyan_want - best.maoyan_want) / recentDays;
+            usedRecent24h = true;
+          }
+        }
+      }
+
+      const linearProjected = Math.round(latest.maoyan_want + activeVelocity * remainingDays);
+      let accelProjected = latest.maoyan_want;
+      if (remainingDays > 0) {
+        const safeVel = Math.max(0, activeVelocity);
+        if (latestMs < SPRINT_START_DATE.getTime()) {
+          const preSprintDays = (SPRINT_START_DATE.getTime() - latestMs) / DAY_MS;
+          const sprintDays = (RELEASE_DATE.getTime() - SPRINT_START_DATE.getTime()) / DAY_MS;
+          accelProjected = Math.round(latest.maoyan_want + safeVel * (preSprintDays + sprintDays * 1.6));
+        } else {
+          const taperMult = 1 + 0.3 * Math.min(1, remainingDays / 4);
+          accelProjected = Math.round(latest.maoyan_want + safeVel * remainingDays * taperMult);
+        }
+      }
+
+      return {
+        overallVelocity,
+        activeVelocity,
+        usedRecent24h,
+        elapsedDays,
+        remainingDays,
+        linearProjected,
+        accelProjected
+      };
+    }
+
+    function renderPaceBanner(stats) {
+      const container = document.getElementById("pace-3m-banner");
+      if (!container) return;
+      if (!logs.length) {
+        container.innerHTML = "";
+        return;
+      }
+
+      const latest = logs[logs.length - 1];
+      const latestMs = new Date(latest.timestamp).getTime();
+      const remainingDays = Math.max(0, (RELEASE_DATE.getTime() - latestMs) / DAY_MS);
+      const targets = [
+        { label: "300만 하한 (5만)", target: 50000, accent: "border-indigo-200 bg-indigo-50/50 text-indigo-800" },
+        { label: "300만 표준 (8만)", target: 80000, accent: "border-pink-200 bg-pink-50/50 text-pink-800" },
+        { label: "300만 안정 (10만)", target: 100000, accent: "border-emerald-200 bg-emerald-50/50 text-emerald-800" }
+      ];
+
+      container.innerHTML = targets.map(t => {
+        if (latest.maoyan_want >= t.target) {
+          return `
+            <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 flex items-center justify-between gap-2">
+              <span class="font-semibold text-emerald-800">${t.label}</span>
+              <span class="font-bold text-emerald-700">달성 ✓</span>
+            </div>
+          `;
+        }
+        if (remainingDays <= 0) {
+          return `
+            <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 flex items-center justify-between gap-2">
+              <span class="font-semibold text-slate-700">${t.label}</span>
+              <span class="font-medium text-slate-500">미달</span>
+            </div>
+          `;
+        }
+        const reqDaily = Math.ceil((t.target - latest.maoyan_want) / remainingDays);
+        let pctStr = "속도 집계 중";
+        if (stats && stats.activeVelocity > 0) {
+          const pct = Math.round((stats.activeVelocity / reqDaily) * 100);
+          pctStr = `현 속도 ${pct}%`;
+        } else if (stats) {
+          pctStr = "현 속도 0%";
+        }
+        return `
+          <div class="rounded-lg border ${t.accent} px-3 py-2">
+            <div class="font-semibold">${t.label}</div>
+            <div class="mt-0.5 flex items-center justify-between text-[11px] opacity-90">
+              <span>필요 <strong class="font-mono">+${formatNumber(reqDaily)}/일</strong></span>
+              <span>${pctStr}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
     function renderKPIs() {
       if (!logs.length) {
+        latestProjectedWant = null;
         document.getElementById("kpi-maoyan").textContent = "-";
         document.getElementById("kpi-maoyan-delta").textContent = "데이터 없음";
         document.getElementById("kpi-douban").textContent = "-";
         document.getElementById("kpi-douban-delta").textContent = "더우반 추이";
         document.getElementById("kpi-velocity").textContent = "-";
+        document.getElementById("kpi-velocity-sub").textContent = "기준점 대비 환산";
         document.getElementById("kpi-projected").textContent = "-";
+        document.getElementById("kpi-projected-sub").textContent = "현 속도 유지 시";
         document.getElementById("kpi-updated").textContent = "-";
         document.getElementById("kpi-count").textContent = "누적 0건";
+        renderPaceBanner(null);
         return;
       }
-      const first = logs[0];
       const latest = logs[logs.length - 1];
       const prev = logs.length > 1 ? logs[logs.length - 2] : null;
 
@@ -597,24 +720,41 @@
         document.getElementById("kpi-douban-delta").textContent = "더우반 추이";
       }
 
-      // Daily velocity & projection
-      const elapsedDays = (new Date(latest.timestamp) - new Date(first.timestamp)) / (1000 * 60 * 60 * 24);
-      const remainingDays = Math.max(0, (RELEASE_DATE - new Date(latest.timestamp)) / (1000 * 60 * 60 * 24));
+      const stats = computeVelocityStats();
+      if (stats) {
+        latestProjectedWant = stats.linearProjected;
+        const activeSign = stats.activeVelocity >= 0 ? "+" : "";
+        document.getElementById("kpi-velocity").textContent = `${activeSign}${formatNumber(Math.round(stats.activeVelocity))}/일`;
+        if (stats.usedRecent24h) {
+          const ovSign = stats.overallVelocity >= 0 ? "+" : "";
+          document.getElementById("kpi-velocity-sub").textContent = `최근 24h 기준 (전체 평균 ${ovSign}${formatNumber(Math.round(stats.overallVelocity))}/일)`;
+        } else {
+          document.getElementById("kpi-velocity-sub").textContent = "전체 누적 기준 (24h 이후 최근 24h 전환)";
+        }
 
-      if (elapsedDays >= 0.035) {
-        const velocity = (latest.maoyan_want - first.maoyan_want) / elapsedDays;
-        const projected = Math.round(latest.maoyan_want + velocity * remainingDays);
-        latestProjectedWant = projected;
-        document.getElementById("kpi-velocity").textContent = `${velocity >= 0 ? "+" : ""}${formatNumber(Math.round(velocity))}/일`;
-        document.getElementById("kpi-projected").textContent = `${formatNumber(projected)}명`;
+        document.getElementById("kpi-projected").textContent = `${formatNumber(stats.linearProjected)}명`;
+        if (stats.remainingDays > 0) {
+          const audA = Math.round((Math.max(0, stats.linearProjected) * 30) / 10000);
+          const audB = Math.round((Math.max(0, stats.accelProjected) * 30) / 10000);
+          const audLow = Math.min(audA, audB);
+          const audHigh = Math.max(audA, audB);
+          const audStr = audLow === audHigh ? `약 ${audLow}만명` : `${audLow}~${audHigh}만명`;
+          document.getElementById("kpi-projected-sub").textContent = `막판 가속 시 ~${formatNumber(stats.accelProjected)}명 · 표준30x ${audStr}`;
+        } else {
+          const audNow = Math.round((latest.maoyan_want * 30) / 10000);
+          document.getElementById("kpi-projected-sub").textContent = `개봉일 도달 (표준30x 약 ${audNow}만명)`;
+        }
       } else {
         latestProjectedWant = null;
         document.getElementById("kpi-velocity").textContent = "데이터 누적 중";
+        document.getElementById("kpi-velocity-sub").textContent = "전체 누적 기준 (24h 이후 최근 24h 전환)";
         document.getElementById("kpi-projected").textContent = "-";
+        document.getElementById("kpi-projected-sub").textContent = "데이터 누적 후 추산";
       }
 
       document.getElementById("kpi-updated").textContent = formatKST(latest.timestamp);
       document.getElementById("kpi-count").textContent = `누적 ${logs.length}건 기록`;
+      renderPaceBanner(stats);
     }
 
     function renderChart() {
@@ -666,8 +806,8 @@
       if (showTargets) {
         datasets.push(
           {
-            label: "목표 1만 궤적",
-            data: makeTargetSeries(10000),
+            label: "목표 3만 (약 90만명)",
+            data: makeTargetSeries(30000),
             borderColor: "#94a3b8",
             borderDash: [5, 5],
             borderWidth: 1.5,
@@ -675,8 +815,8 @@
             fill: false
           },
           {
-            label: "목표 3만 궤적",
-            data: makeTargetSeries(30000),
+            label: "목표 5만 (300만 하한)",
+            data: makeTargetSeries(50000),
             borderColor: "#6366f1",
             borderDash: [5, 5],
             borderWidth: 1.5,
@@ -684,8 +824,8 @@
             fill: false
           },
           {
-            label: "목표 5만 궤적",
-            data: makeTargetSeries(50000),
+            label: "목표 10만 (300만 안정)",
+            data: makeTargetSeries(100000),
             borderColor: "#10b981",
             borderDash: [5, 5],
             borderWidth: 1.5,
