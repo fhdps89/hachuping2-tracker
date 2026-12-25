@@ -99,7 +99,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
             <div>
               <h2 class="text-base font-bold text-slate-900">마오얀 기대지수(想看) 궤적 vs 목표선</h2>
-              <p class="text-xs text-slate-500">개봉일(2027-01-01) 기준 3만(90만명) · 5만(300만 하한) · 10만(300만 안정) 페이스 비교</p>
+              <p class="text-xs text-slate-500">개봉일(2027-01-01) 기준 300만 관객 목표 5만(하한) · 8만(표준) · 10만(안정) 페이스 비교</p>
             </div>
             <div class="flex items-center gap-3 text-xs">
               <label class="inline-flex items-center gap-1 cursor-pointer">
@@ -393,7 +393,7 @@
     const EXTERNAL_JSON_URL = "./data.json";
 
     // __AUTO_DATA_START__
-    const EMBEDDED_UPDATED_AT = "2026-12-26T00:00:18+09:00";
+    const EMBEDDED_UPDATED_AT = "2026-12-26T00:17:02+09:00";
     const EMBEDDED_LOGS = [
       {
         "timestamp": "2026-12-25T15:47:41+09:00",
@@ -468,8 +468,8 @@
         "note": "매 시 정각 자동 수집"
       },
       {
-        "timestamp": "2026-12-26T00:00:18+09:00",
-        "maoyan_want": 6321,
+        "timestamp": "2026-12-26T00:17:02+09:00",
+        "maoyan_want": 6355,
         "douban_want": 32,
         "presale_wan": null,
         "boxoffice_wan": null,
@@ -651,7 +651,7 @@
       const remainingDays = Math.max(0, (RELEASE_DATE.getTime() - latestMs) / DAY_MS);
       const targets = [
         { label: "300만 하한 (5만)", target: 50000, accent: "border-indigo-200 bg-indigo-50/50 text-indigo-800" },
-        { label: "300만 표준 (8만)", target: 80000, accent: "border-pink-200 bg-pink-50/50 text-pink-800" },
+        { label: "300만 표준 (8만)", target: 80000, accent: "border-amber-200 bg-amber-50/60 text-amber-800" },
         { label: "300만 안정 (10만)", target: 100000, accent: "border-emerald-200 bg-emerald-50/50 text-emerald-800" }
       ];
 
@@ -814,16 +814,7 @@
       if (showTargets) {
         datasets.push(
           {
-            label: "목표 3만 (약 90만명)",
-            data: makeTargetSeries(30000),
-            borderColor: "#94a3b8",
-            borderDash: [5, 5],
-            borderWidth: 1.5,
-            pointRadius: 0,
-            fill: false
-          },
-          {
-            label: "목표 5만 (300만 하한)",
+            label: "300만 하한 (5만)",
             data: makeTargetSeries(50000),
             borderColor: "#6366f1",
             borderDash: [5, 5],
@@ -832,7 +823,16 @@
             fill: false
           },
           {
-            label: "목표 10만 (300만 안정)",
+            label: "300만 표준 (8만)",
+            data: makeTargetSeries(80000),
+            borderColor: "#f59e0b",
+            borderDash: [5, 5],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            fill: false
+          },
+          {
+            label: "300만 안정 (10만)",
             data: makeTargetSeries(100000),
             borderColor: "#10b981",
             borderDash: [5, 5],
