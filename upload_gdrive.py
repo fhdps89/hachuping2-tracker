@@ -4,6 +4,7 @@ either a Service Account JSON (GDRIVE_SERVICE_ACCOUNT_JSON) or an OAuth
 refresh token JSON (GDRIVE_OAUTH_JSON) in environment variables.
 """
 
+import base64
 import json
 import os
 import sys
@@ -24,7 +25,28 @@ def get_access_token() -> str | None:
         from google.auth.transport.requests import Request
         from google.oauth2 import service_account
 
-        info = json.loads(sa_raw)
+        try:
+            info = json.loads(sa_raw)
+        except json.JSONDecodeError:
+            try:
+                decoded = base64.b64decode(sa_raw, validate=True).decode("utf-8")
+                info = json.loads(decoded)
+            except Exception:
+                print(
+                    "[error] GDRIVE_SERVICE_ACCOUNT_JSON is not valid JSON "
+                    "(expected the full downloaded .json file contents starting with '{' and ending with '}').",
+                    file=sys.stderr,
+                )
+                raise SystemExit(1)
+
+        if not isinstance(info, dict) or info.get("type") != "service_account" or "private_key" not in info:
+            print(
+                "[error] GDRIVE_SERVICE_ACCOUNT_JSON must be a Google Service Account key JSON "
+                "containing 'type': 'service_account' and 'private_key'.",
+                file=sys.stderr,
+            )
+            raise SystemExit(1)
+
         creds = service_account.Credentials.from_service_account_info(
             info,
             scopes=[
