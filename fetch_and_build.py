@@ -258,6 +258,11 @@ def main() -> int:
         action="store_true",
         help="Append a new record even if an entry already exists in the same KST hour.",
     )
+    parser.add_argument(
+        "--skip-if-hour-exists",
+        action="store_true",
+        help="Skip fetching and exit 0 if data.json already has a record in the current KST hour.",
+    )
     args = parser.parse_args()
 
     if args.wait is not None:
@@ -268,6 +273,27 @@ def main() -> int:
     now_kst = now_utc.astimezone(KST).replace(microsecond=0)
     now_cst = now_utc.astimezone(CST)
     timestamp = now_kst.isoformat()
+    hour_slot = timestamp[:13]
+
+    if args.skip_if_hour_exists:
+        try:
+            existing = load_existing_logs()
+        except Exception as exc:
+            print(f"[error] Failed reading existing data.json: {exc}", file=sys.stderr)
+            return 1
+        if any(str(entry.get("timestamp", ""))[:13] == hour_slot for entry in existing):
+            print(
+                json.dumps(
+                    {
+                        "skipped": True,
+                        "reason": "hour_already_recorded",
+                        "hour_slot": hour_slot,
+                        "total_records": len(existing),
+                    },
+                    ensure_ascii=False,
+                )
+            )
+            return 0
 
     try:
         maoyan = fetch_maoyan()
@@ -284,7 +310,6 @@ def main() -> int:
         print(f"[error] Failed reading existing data.json: {exc}", file=sys.stderr)
         return 1
 
-    hour_slot = timestamp[:13]
     if not args.allow_same_hour:
         logs = [entry for entry in logs if str(entry.get("timestamp", ""))[:13] != hour_slot]
 

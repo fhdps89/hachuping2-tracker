@@ -1,0 +1,12 @@
+name = "hachuping2-hourly-trigger"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["0 * * * *"]
+
+[vars]
+GITHUB_OWNER = "fhdps89"
+GITHUB_REPO = "hachuping2-tracker"
+GITHUB_WORKFLOW = "hourly-update.yml"
+GITHUB_REF = "main"

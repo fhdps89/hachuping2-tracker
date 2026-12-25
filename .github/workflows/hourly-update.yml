@@ -2,7 +2,8 @@ name: Hourly Hachuping 2 Tracker Update
 
 on:
   schedule:
-    - cron: "0 * * * *"
+    # Backup failsafe (primary exact top-of-hour trigger runs via Cloudflare Workers)
+    - cron: "20 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -32,9 +33,24 @@ jobs:
           python-version: "3.12"
 
       - name: Fetch live Maoyan & Douban data and build HTML
-        run: python fetch_and_build.py
+        id: fetch
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            OUT=$(python fetch_and_build.py --skip-if-hour-exists)
+          else
+            OUT=$(python fetch_and_build.py)
+          fi
+          echo "$OUT"
+          if echo "$OUT" | grep -q '"skipped": true'; then
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skipped=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Commit updated data and HTML
+        if: steps.fetch.outputs.skipped != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -49,23 +65,28 @@ jobs:
           fi
 
       - name: Prepare GitHub Pages bundle
+        if: steps.fetch.outputs.skipped != 'true'
         run: |
           mkdir -p _site
           cp index.html hachuping2_maoyan_tracker.html data.json _site/
 
       - name: Setup Pages
+        if: steps.fetch.outputs.skipped != 'true'
         uses: actions/configure-pages@v5
 
       - name: Upload Pages artifact
+        if: steps.fetch.outputs.skipped != 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: "_site"
 
       - name: Deploy to GitHub Pages
         id: deployment
+        if: steps.fetch.outputs.skipped != 'true'
         uses: actions/deploy-pages@v4
 
       - name: Update Google Drive HTML in-place (when credentials configured)
+        if: steps.fetch.outputs.skipped != 'true'
         env:
           GDRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GDRIVE_SERVICE_ACCOUNT_JSON }}
           GDRIVE_OAUTH_JSON: ${{ secrets.GDRIVE_OAUTH_JSON }}
