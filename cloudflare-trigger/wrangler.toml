@@ -1,6 +1,12 @@
 name = "hachuping2-hourly-trigger"
 main = "src/index.js"
-compatibility_date = "2026-12-01"
+compatibility_date = "2026-12-25"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
 
 [triggers]
 crons = ["0 * * * *"]
