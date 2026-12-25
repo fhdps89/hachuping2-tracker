@@ -165,31 +165,50 @@
         <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm space-y-5">
           <div>
             <h2 class="text-base font-bold text-slate-900">흥행 변수 설정</h2>
-            <p class="text-xs text-slate-500">마오얀 想看 대비 최종 관객 전환 배수로 박스오피스를 추정합니다.</p>
+            <p class="text-xs text-slate-500">2024~2026 중국 유아동 애니 실증(r=0.92) 기반 · 개봉일(1/1) 想看 대비 최종 관객 전환 배수로 추정합니다.</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="applySimPreset(18)"
+                    class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
+              보수·전작 (18x)
+            </button>
+            <button type="button" onclick="applySimPreset(30)"
+                    class="px-2.5 py-1.5 text-xs font-semibold bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 rounded-lg transition">
+              유아동 표준 (30x)
+            </button>
+            <button type="button" onclick="applySimPreset(45)"
+                    class="px-2.5 py-1.5 text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg transition">
+              강세·연휴 (45x)
+            </button>
+            <button type="button" onclick="applyProjectedWant()"
+                    class="px-2.5 py-1.5 text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg transition">
+              현 추산 반영
+            </button>
           </div>
 
           <div>
             <div class="flex justify-between text-xs font-semibold mb-1">
-              <span>개봉일 마오얀 想看</span>
-              <span id="sim-val-want" class="text-pink-600">30,000명</span>
+              <span>개봉일(1/1) 마오얀 想看</span>
+              <span id="sim-val-want" class="text-pink-600">50,000명</span>
             </div>
-            <input type="range" id="sim-want" min="5000" max="200000" step="1000" value="30000" oninput="updateSimulator()" class="w-full accent-pink-600" />
+            <input type="range" id="sim-want" min="10000" max="150000" step="5000" value="50000" oninput="updateSimulator()" class="w-full accent-pink-600" />
           </div>
 
           <div>
             <div class="flex justify-between text-xs font-semibold mb-1">
-              <span>최종 관객 전환 배수 (보수 2.5x ~ 강세 6.0x)</span>
-              <span id="sim-val-mult" class="text-pink-600">4.0x</span>
+              <span>최종 관객 전환 배수 (전작 18x · 표준 30x · 강세 45x)</span>
+              <span id="sim-val-mult" class="text-pink-600">30x</span>
             </div>
-            <input type="range" id="sim-mult" min="1.5" max="8.0" step="0.1" value="4.0" oninput="updateSimulator()" class="w-full accent-pink-600" />
+            <input type="range" id="sim-mult" min="10" max="60" step="1" value="30" oninput="updateSimulator()" class="w-full accent-pink-600" />
           </div>
 
           <div>
             <div class="flex justify-between text-xs font-semibold mb-1">
-              <span>평균 티켓 단가 (CNY)</span>
-              <span id="sim-val-price" class="text-pink-600">38위안</span>
+              <span>평균 티켓 단가 (CNY, 유아동 실증 37위안)</span>
+              <span id="sim-val-price" class="text-pink-600">37위안</span>
             </div>
-            <input type="range" id="sim-price" min="28" max="50" step="1" value="38" oninput="updateSimulator()" class="w-full accent-pink-600" />
+            <input type="range" id="sim-price" min="30" max="46" step="1" value="37" oninput="updateSimulator()" class="w-full accent-pink-600" />
           </div>
 
           <div>
@@ -202,12 +221,13 @@
         </div>
 
         <div class="lg:col-span-2 bg-white rounded-xl p-5 border border-slate-200 shadow-sm space-y-5">
-          <h2 class="text-base font-bold text-slate-900">시뮬레이션 결과 (전작 1,000만 위안 기준 대비)</h2>
+          <h2 class="text-base font-bold text-slate-900">시뮬레이션 결과 (전작 1,141만 위안 · 300만 관객 목표 기준)</h2>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
               <div class="text-xs text-slate-500">추정 총 관객 수</div>
               <div id="sim-res-audience" class="text-2xl font-extrabold text-slate-900 mt-1">-</div>
+              <div id="sim-res-goal" class="text-xs text-slate-500 mt-1">-</div>
             </div>
             <div class="bg-pink-50 rounded-xl p-4 border border-pink-200">
               <div class="text-xs text-pink-700 font-medium">추정 중국 박스오피스</div>
@@ -215,28 +235,100 @@
               <div id="sim-res-krw" class="text-xs text-pink-600 mt-1">-</div>
             </div>
             <div class="bg-indigo-50 rounded-xl p-4 border border-indigo-200">
-              <div class="text-xs text-indigo-700 font-medium">전작(1,000만 위안) 대비</div>
+              <div class="text-xs text-indigo-700 font-medium">전작(1,141만 위안) 대비</div>
               <div id="sim-res-ratio" class="text-2xl font-extrabold text-indigo-700 mt-1">-</div>
-              <div class="text-xs text-indigo-600 mt-1">배수 기준</div>
+              <div class="text-xs text-indigo-600 mt-1">하츄핑 1 (약 31만 명) 기준</div>
             </div>
           </div>
 
           <!-- Scenario Matrix -->
           <div>
-            <h3 class="text-sm font-bold text-slate-800 mb-2">시나리오별 민감도 매트릭스 (단위: 만 위안)</h3>
+            <h3 class="text-sm font-bold text-slate-800 mb-2">시나리오별 민감도 매트릭스 (관객 수 / 박스오피스, 녹색=300만 관객 이상)</h3>
             <div class="overflow-x-auto">
               <table class="w-full text-xs text-left border-collapse">
                 <thead>
                   <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
-                    <th class="py-2 px-3">개봉일 想看 \ 전환 배수</th>
-                    <th class="py-2 px-3 text-right">보수 (2.5x)</th>
-                    <th class="py-2 px-3 text-right">기준 (4.0x)</th>
-                    <th class="py-2 px-3 text-right">강세 (6.0x)</th>
+                    <th class="py-2 px-3">개봉일(1/1) 想看 \ 전환 배수</th>
+                    <th class="py-2 px-3 text-right">보수·전작 (18x)</th>
+                    <th class="py-2 px-3 text-right">유아동 표준 (30x)</th>
+                    <th class="py-2 px-3 text-right">강세·연휴 (45x)</th>
                   </tr>
                 </thead>
                 <tbody id="sim-matrix-body" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
+          </div>
+
+          <!-- Empirical Benchmark Table -->
+          <div class="pt-2 border-t border-slate-100">
+            <h3 class="text-sm font-bold text-slate-800 mb-2">2024~2026 중국 유아동·가족 애니 실증 벤치마크 (마오얀 공식)</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                    <th class="py-2 px-3">작품명</th>
+                    <th class="py-2 px-3">개봉</th>
+                    <th class="py-2 px-3 text-right">누적 想看</th>
+                    <th class="py-2 px-3 text-right">박스오피스</th>
+                    <th class="py-2 px-3 text-right">추정 관객</th>
+                    <th class="py-2 px-3 text-right">배수</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                  <tr class="bg-pink-50/40 font-medium">
+                    <td class="py-1.5 px-3">사랑의 하츄핑 1 (전작)</td>
+                    <td class="py-1.5 px-3">2024-09</td>
+                    <td class="py-1.5 px-3 text-right font-mono">2.1만</td>
+                    <td class="py-1.5 px-3 text-right font-mono">1,141만 위안</td>
+                    <td class="py-1.5 px-3 text-right font-mono">약 31만 명</td>
+                    <td class="py-1.5 px-3 text-right font-mono">15.0x</td>
+                  </tr>
+                  <tr>
+                    <td class="py-1.5 px-3">바다탐험대 옥토넛 3</td>
+                    <td class="py-1.5 px-3">2025-05</td>
+                    <td class="py-1.5 px-3 text-right font-mono">3.1만</td>
+                    <td class="py-1.5 px-3 text-right font-mono">3,384만 위안</td>
+                    <td class="py-1.5 px-3 text-right font-mono">약 91만 명</td>
+                    <td class="py-1.5 px-3 text-right font-mono">29.9x</td>
+                  </tr>
+                  <tr>
+                    <td class="py-1.5 px-3">퍼피구조대 3</td>
+                    <td class="py-1.5 px-3">2026-08</td>
+                    <td class="py-1.5 px-3 text-right font-mono">8.4만</td>
+                    <td class="py-1.5 px-3 text-right font-mono">8,847만 위안</td>
+                    <td class="py-1.5 px-3 text-right font-mono">약 239만 명</td>
+                    <td class="py-1.5 px-3 text-right font-mono">28.3x</td>
+                  </tr>
+                  <tr>
+                    <td class="py-1.5 px-3">페파피그: 완벽한 휴가</td>
+                    <td class="py-1.5 px-3">2026-10</td>
+                    <td class="py-1.5 px-3 text-right font-mono">10.1만</td>
+                    <td class="py-1.5 px-3 text-right font-mono">8,527만 위안</td>
+                    <td class="py-1.5 px-3 text-right font-mono">약 230만 명</td>
+                    <td class="py-1.5 px-3 text-right font-mono">22.9x</td>
+                  </tr>
+                  <tr>
+                    <td class="py-1.5 px-3">도라에몽 2025</td>
+                    <td class="py-1.5 px-3">2025-05</td>
+                    <td class="py-1.5 px-3 text-right font-mono">4.5만</td>
+                    <td class="py-1.5 px-3 text-right font-mono">1.12억 위안</td>
+                    <td class="py-1.5 px-3 text-right font-mono">약 303만 명</td>
+                    <td class="py-1.5 px-3 text-right font-mono">67.5x</td>
+                  </tr>
+                  <tr>
+                    <td class="py-1.5 px-3">부니베어: 중치미래</td>
+                    <td class="py-1.5 px-3">2025-01</td>
+                    <td class="py-1.5 px-3 text-right font-mono">47.0만</td>
+                    <td class="py-1.5 px-3 text-right font-mono">8.21억 위안</td>
+                    <td class="py-1.5 px-3 text-right font-mono">약 2,219만 명</td>
+                    <td class="py-1.5 px-3 text-right font-mono">47.2x</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-2">
+              순수 유아동 11편 상관계수 r=0.921 (평균 티켓 37위안). 표의 想看은 상영 후 최종 누적치이며, 개봉일 시점 想看(누적의 약 70%) 환산 시 표준 전환 배수는 약 30x입니다.
+            </p>
           </div>
         </div>
       </div>
@@ -304,6 +396,7 @@
 
     let logs = [];
     let trendChartInstance = null;
+    let latestProjectedWant = null;
 
     function formatNumber(n) {
       if (n === null || n === undefined || isNaN(n)) return "-";
@@ -438,9 +531,11 @@
       if (elapsedDays >= 0.035) {
         const velocity = (latest.maoyan_want - first.maoyan_want) / elapsedDays;
         const projected = Math.round(latest.maoyan_want + velocity * remainingDays);
+        latestProjectedWant = projected;
         document.getElementById("kpi-velocity").textContent = `${velocity >= 0 ? "+" : ""}${formatNumber(Math.round(velocity))}/일`;
         document.getElementById("kpi-projected").textContent = `${formatNumber(projected)}명`;
       } else {
+        latestProjectedWant = null;
         document.getElementById("kpi-velocity").textContent = "데이터 누적 중";
         document.getElementById("kpi-projected").textContent = "-";
       }
@@ -683,6 +778,31 @@
       URL.revokeObjectURL(url);
     }
 
+    function formatCnyWan(wan) {
+      if (wan >= 10000) return `${(wan / 10000).toFixed(2)}억 위안`;
+      return `${formatNumber(Math.round(wan))}만 위안`;
+    }
+
+    function formatCnyWanShort(wan) {
+      if (wan >= 10000) return `${(wan / 10000).toFixed(2)}억`;
+      return `${formatNumber(Math.round(wan))}만`;
+    }
+
+    function applySimPreset(mult) {
+      document.getElementById("sim-mult").value = String(mult);
+      updateSimulator();
+    }
+
+    function applyProjectedWant() {
+      const target = latestProjectedWant != null
+        ? latestProjectedWant
+        : (logs.length ? logs[logs.length - 1].maoyan_want : 50000);
+      const rounded = Math.round(target / 5000) * 5000;
+      const clamped = Math.min(150000, Math.max(10000, rounded));
+      document.getElementById("sim-want").value = String(clamped);
+      updateSimulator();
+    }
+
     function updateSimulator() {
       const want = Number(document.getElementById("sim-want").value);
       const mult = Number(document.getElementById("sim-mult").value);
@@ -690,28 +810,42 @@
       const fx = Number(document.getElementById("sim-fx").value);
 
       document.getElementById("sim-val-want").textContent = `${formatNumber(want)}명`;
-      document.getElementById("sim-val-mult").textContent = `${mult.toFixed(1)}x`;
+      document.getElementById("sim-val-mult").textContent = `${mult}x`;
       document.getElementById("sim-val-price").textContent = `${price}위안`;
       document.getElementById("sim-val-fx").textContent = `${fx}원`;
 
       const audience = Math.round(want * mult);
       const boxCnyWan = (audience * price) / 10000;
       const boxKrwEok = (audience * price * fx) / 100000000;
-      const ratioPrev = boxCnyWan / 1000;
+      const ratioPrev = boxCnyWan / 1141.1;
 
-      document.getElementById("sim-res-audience").textContent = `${formatNumber(audience)}명`;
-      document.getElementById("sim-res-cny").textContent = `${formatNumber(Math.round(boxCnyWan))}만 위안`;
+      document.getElementById("sim-res-audience").textContent = `${(audience / 10000).toFixed(1)}만 명`;
+      const goalEl = document.getElementById("sim-res-goal");
+      if (audience >= 3000000) {
+        goalEl.textContent = "300만 관객 목표 달성 ✓";
+        goalEl.className = "text-xs text-emerald-600 font-bold mt-1";
+      } else {
+        const pct = Math.round((audience / 3000000) * 100);
+        goalEl.textContent = `300만 목표 대비 ${pct}%`;
+        goalEl.className = "text-xs text-slate-500 mt-1";
+      }
+
+      document.getElementById("sim-res-cny").textContent = formatCnyWan(boxCnyWan);
       document.getElementById("sim-res-krw").textContent = `약 ${boxKrwEok.toFixed(1)}억 원`;
       document.getElementById("sim-res-ratio").textContent = `${ratioPrev.toFixed(2)}배`;
 
       // Render matrix
-      const wantLevels = [10000, 20000, 30000, 50000, 100000];
-      const mults = [2.5, 4.0, 6.0];
+      const wantLevels = [30000, 50000, 70000, 85000, 100000, 120000];
+      const mults = [18, 30, 45];
       const tbody = document.getElementById("sim-matrix-body");
       tbody.innerHTML = wantLevels.map(w => {
         const cols = mults.map(m => {
-          const val = Math.round((w * m * price) / 10000);
-          return `<td class="py-2 px-3 text-right font-mono">${formatNumber(val)}만</td>`;
+          const aud = w * m;
+          const wan = (aud * price) / 10000;
+          const cls = aud >= 3000000
+            ? "py-2 px-3 text-right font-mono bg-emerald-50 text-emerald-700 font-bold"
+            : "py-2 px-3 text-right font-mono text-slate-700";
+          return `<td class="${cls}">${Math.round(aud / 10000)}만명 / ${formatCnyWanShort(wan)}</td>`;
         }).join("");
         return `<tr><td class="py-2 px-3 font-semibold text-slate-700">${formatNumber(w)}명</td>${cols}</tr>`;
       }).join("");
