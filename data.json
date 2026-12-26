@@ -318,5 +318,13 @@
     "presale_wan": null,
     "boxoffice_wan": null,
     "note": "매 시 정각 자동 수집"
+  },
+  {
+    "timestamp": "2026-12-27T07:00:17+09:00",
+    "maoyan_want": 7980,
+    "douban_want": 42,
+    "presale_wan": null,
+    "boxoffice_wan": null,
+    "note": "매 시 정각 자동 수집"
   }
 ]
