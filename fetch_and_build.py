@@ -167,35 +167,70 @@ def parse_box_to_wan(raw_val) -> float | None:
     return round(val / 10000.0, 2)
 
 
-def fetch_piaofang(now_cst: datetime.datetime) -> tuple[float | None, float | None]:
-    today_cst = now_cst.strftime("%Y%m%d")
-    is_prerelease = today_cst < RELEASE_DATE_CST
-    target_date = RELEASE_DATE_CST if is_prerelease else today_cst
-
-    url = f"https://piaofang.maoyan.com/dashboard-ajax/movie?showDate={target_date}&orderType=0&uuid=1"
+def fetch_piaofang_item(show_date: str) -> dict | None:
+    """Return this movie's piaofang dashboard row for one CST show date."""
+    url = f"https://piaofang.maoyan.com/dashboard-ajax/movie?showDate={show_date}&orderType=0&uuid=1"
     headers = {
         "User-Agent": UA_DESKTOP,
         "Referer": "https://piaofang.maoyan.com/dashboard/movie",
         "Accept": "application/json, text/plain, */*",
     }
-    try:
-        payload = fetch_json_with_retry(url, headers, retries=2, timeout=12)
-        movie_list = payload.get("movieList", {}).get("list", [])
-        if not isinstance(movie_list, list):
+    payload = fetch_json_with_retry(url, headers, retries=2, timeout=12)
+    movie_list = payload.get("movieList", {}).get("list", [])
+    if not isinstance(movie_list, list):
+        return None
+    for item in movie_list:
+        mi = item.get("movieInfo", {})
+        if str(mi.get("movieId")) == str(MAOYAN_MOVIE_ID):
+            return item
+    return None
+
+
+def fetch_piaofang(now_cst: datetime.datetime) -> tuple[float | None, float | None]:
+    """Return (presale_wan, boxoffice_wan).
+
+    Before release, presale is the cumulative sold amount for the release
+    date. After release, boxoffice is the cumulative amount through today
+    (CST) and presale is tomorrow's (CST) advance sales: for a future
+    showDate, boxSplitUnit is that day's sold amount so far, while
+    sumBoxDesc already includes it in the cumulative total.
+    """
+    today_cst = now_cst.strftime("%Y%m%d")
+    is_prerelease = today_cst < RELEASE_DATE_CST
+
+    if is_prerelease:
+        try:
+            item = fetch_piaofang_item(RELEASE_DATE_CST)
+        except Exception as exc:
+            print(f"[warn] Piaofang fetch skipped: {exc}", file=sys.stderr)
             return (None, None)
-        for item in movie_list:
-            mi = item.get("movieInfo", {})
-            if str(mi.get("movieId")) == str(MAOYAN_MOVIE_ID):
-                wan = parse_box_to_wan(item.get("sumBoxDesc"))
-                if wan is None:
-                    wan = parse_box_to_wan(item.get("boxSplitUnit"))
-                if wan is None:
-                    return (None, None)
-                return (wan, None) if is_prerelease else (None, wan)
-        return (None, None)
+        if item is None:
+            return (None, None)
+        wan = parse_box_to_wan(item.get("sumBoxDesc"))
+        if wan is None:
+            wan = parse_box_to_wan(item.get("boxSplitUnit"))
+        return (wan, None)
+
+    boxoffice_wan = None
+    try:
+        item = fetch_piaofang_item(today_cst)
+        if item is not None:
+            boxoffice_wan = parse_box_to_wan(item.get("sumBoxDesc"))
+            if boxoffice_wan is None:
+                boxoffice_wan = parse_box_to_wan(item.get("boxSplitUnit"))
     except Exception as exc:
-        print(f"[warn] Piaofang fetch skipped: {exc}", file=sys.stderr)
-        return (None, None)
+        print(f"[warn] Piaofang boxoffice fetch skipped: {exc}", file=sys.stderr)
+
+    presale_wan = None
+    tomorrow_cst = (now_cst + datetime.timedelta(days=1)).strftime("%Y%m%d")
+    try:
+        item = fetch_piaofang_item(tomorrow_cst)
+        if item is not None:
+            presale_wan = parse_box_to_wan(item.get("boxSplitUnit"))
+    except Exception as exc:
+        print(f"[warn] Piaofang presale fetch skipped: {exc}", file=sys.stderr)
+
+    return (presale_wan, boxoffice_wan)
 
 
 def atomic_write_text(path: Path, content: str) -> None:
@@ -320,6 +355,8 @@ def main() -> int:
 
     if maoyan.get("on_sale") and now_cst.strftime("%Y%m%d") < RELEASE_DATE_CST:
         note += " · 사전예매 오픈"
+    elif presale_wan is not None:
+        note += " · 다음날 사전예매"
     if douban_want is None:
         note += " · 더우반 일시 미응답"
 
